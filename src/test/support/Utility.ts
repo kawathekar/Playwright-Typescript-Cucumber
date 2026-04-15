@@ -1,5 +1,6 @@
 // src/Test/Utils/Utility.ts
 import * as path from 'path';
+import * as fs from 'fs';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { After, AfterAll, Before, BeforeAll, Status } from '@cucumber/cucumber';
@@ -88,19 +89,56 @@ After(async function (scenario) {
             await this.attach(screenshot, 'image/png');
         }
 
-        // 2. Capture Video
+        // 2. Store video path BEFORE closing the context
+        let videoPath: string | null = null;
         const video = this.page.video();
         if (video) {
-          const videoPath = await video.path();
-          // Make the path relative for portability in the report
-          const relPath = videoPath.replace(process.cwd() + path.sep, '').replace(/\\/g, '/');
-          const videoLink = `<a href="${relPath}" target="_blank">Click to view video</a>`;
-          await this.attach(videoLink, 'text/html');
+          try {
+            videoPath = await video.path();
+          } catch (err) {
+            console.warn(`Failed to get video path: ${err}`);
+          }
         }
 
         // IMPORTANT: Close context here to finish the video file
         await this.page.close();
         await this.context.close();
+        
+        // 3. Rename video AFTER context is closed (so file is finalized)
+        if (videoPath && fs.existsSync(videoPath)) {
+          // Create a descriptive filename: scenario_name_YYYY-MM-DD_HH-mm-ss.webm
+          const timestamp = new Date().toISOString()
+            .replace(/T/, '_')
+            .replace(/:/g, '-')
+            .replace(/\..+/, '');
+          
+          const sanitizedScenarioName = scenario.pickle.name
+            .toLowerCase()
+            .replace(/\s+/g, '_')
+            .replace(/[^a-z0-9_-]/g, '');
+          
+          const newFileName = `${sanitizedScenarioName}_${timestamp}.webm`;
+          const videosDir = path.resolve('reports/videos');
+          const newVideoPath = path.join(videosDir, newFileName);
+          
+          // Ensure videos directory exists
+          if (!fs.existsSync(videosDir)) {
+            fs.mkdirSync(videosDir, { recursive: true });
+          }
+          
+          // Rename the video file
+          try {
+            fs.renameSync(videoPath, newVideoPath);
+            console.log(`✓ Video renamed: ${path.basename(videoPath)} -> ${newFileName}`);
+            
+            // Attach video link
+            const relPath = newVideoPath.replace(process.cwd() + path.sep, '').replace(/\\/g, '/');
+            const videoLink = `<a href="${relPath}" target="_blank">Click to view video</a>`;
+            await this.attach(videoLink, 'text/html');
+          } catch (err) {
+            console.warn(`Failed to rename video: ${err}`);
+          }
+        }
       }
     }
   );
