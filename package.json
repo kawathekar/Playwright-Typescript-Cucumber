@@ -1,0 +1,30 @@
+{
+  "name": "playwright_ts_cucumber",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+"scripts": {
+  "pretest": "rimraf reports/ && mkdir reports",
+  "cucumber": "cucumber-js -p default",
+  "report": "node generate-html-report.js",
+  "test": "npm run cucumber && npm run report"
+},
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@cucumber/cucumber": "^12.1.0",
+    "@playwright/test": "^1.54.2",
+    "@types/node": "^24.1.0",
+    "allure-commandline": "^2.34.1",
+    "allure-playwright": "^3.3.2",
+    "cucumber-html-reporter": "^6.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "read-excel-file": "^5.8.8",
+    "xlsx": "^0.18.5"
+  }
+}
